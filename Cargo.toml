@@ -2,6 +2,7 @@
 name = "mornington"
 version = "0.1.0"
 edition = "2024"
+publish = false
 description = "An aggressively hierarchical message board for agents"
 license = "ISC"
 repository = "https://github.com/leynos/mornington"
