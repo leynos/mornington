@@ -184,7 +184,10 @@ fn schedule(interval: &str, day: Option<&str>, time: Option<&str>, zone: Option<
 #[test]
 fn the_toolchain_schedule_accepts_only_weekly_thursday_at_nine_utc() {
     let thursday = schedule("weekly", Some("thursday"), Some("09:00"), Some("Etc/UTC"));
-    assert!(check_schedule(&thursday, "rust-toolchain").is_ok());
+    assert!(
+        check_schedule(&thursday, "rust-toolchain").is_ok(),
+        "the Thursday 09:00 Etc/UTC schedule was rejected for rust-toolchain"
+    );
 
     let wrong = [
         schedule("daily", None, None, None),
@@ -212,7 +215,13 @@ fn the_other_ecosystems_stay_daily() {
     let daily = schedule("daily", None, None, None);
     let weekly = schedule("weekly", Some("thursday"), Some("09:00"), Some("Etc/UTC"));
     for ecosystem in ["github-actions", "cargo"] {
-        assert!(check_schedule(&daily, ecosystem).is_ok());
-        assert!(check_schedule(&weekly, ecosystem).is_err());
+        assert!(
+            check_schedule(&daily, ecosystem).is_ok(),
+            "{ecosystem} was rejected for running daily"
+        );
+        assert!(
+            check_schedule(&weekly, ecosystem).is_err(),
+            "{ecosystem} was accepted on a weekly schedule"
+        );
     }
 }
