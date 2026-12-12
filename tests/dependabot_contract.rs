@@ -46,6 +46,12 @@ struct Update {
 struct Schedule {
     /// How often Dependabot runs.
     interval: String,
+    /// The weekday, set for weekly schedules.
+    day: Option<String>,
+    /// The time of day, set for weekly schedules.
+    time: Option<String>,
+    /// The time zone of `time`.
+    timezone: Option<String>,
 }
 
 /// One Dependabot group.
@@ -92,16 +98,33 @@ fn config() -> Result<Config, String> {
     serde_saphyr::from_str(DEPENDABOT).map_err(|error| format!("dependabot.yml: {error}"))
 }
 
-/// Checks one entry: rooted, daily, canonically labelled, catch-all last.
+/// The toolchain entry runs weekly on Thursday after the nightly is published;
+/// every other entry runs daily.
+fn check_schedule(schedule: &Schedule, ecosystem: &str) -> Result<(), String> {
+    if ecosystem == "rust-toolchain" {
+        let thursday = schedule.interval == "weekly"
+            && schedule.day.as_deref() == Some("thursday")
+            && schedule.time.as_deref() == Some("09:00")
+            && schedule.timezone.as_deref() == Some("Etc/UTC");
+        if !thursday {
+            return Err(format!(
+                "Dependabot {ecosystem} must run weekly on Thursday at 09:00 Etc/UTC"
+            ));
+        }
+    } else if schedule.interval != "daily" {
+        return Err(format!("Dependabot {ecosystem} must run daily"));
+    }
+    Ok(())
+}
+
+/// Checks one entry: rooted, scheduled, canonically labelled, catch-all last.
 fn check_entry(configured: &Update, ecosystem: &str) -> Result<(), String> {
     if configured.directory != "/" {
         return Err(format!(
             "Dependabot {ecosystem} must cover the repository root"
         ));
     }
-    if configured.schedule.interval != "daily" {
-        return Err(format!("Dependabot {ecosystem} must run daily"));
-    }
+    check_schedule(&configured.schedule, ecosystem)?;
     if configured.labels != ["dependencies", ecosystem] {
         return Err(format!(
             "Dependabot {ecosystem} must retain its canonical labels"
