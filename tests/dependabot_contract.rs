@@ -46,6 +46,12 @@ struct Update {
 struct Schedule {
     /// How often Dependabot runs.
     interval: String,
+    /// The weekday, set for weekly schedules.
+    day: Option<String>,
+    /// The time of day, set for weekly schedules.
+    time: Option<String>,
+    /// The time zone of `time`.
+    timezone: Option<String>,
 }
 
 /// One Dependabot group.
@@ -92,16 +98,33 @@ fn config() -> Result<Config, String> {
     serde_saphyr::from_str(DEPENDABOT).map_err(|error| format!("dependabot.yml: {error}"))
 }
 
-/// Checks one entry: rooted, daily, canonically labelled, catch-all last.
+/// The toolchain entry runs weekly on Thursday after the nightly is published;
+/// every other entry runs daily.
+fn check_schedule(schedule: &Schedule, ecosystem: &str) -> Result<(), String> {
+    if ecosystem == "rust-toolchain" {
+        let thursday = schedule.interval == "weekly"
+            && schedule.day.as_deref() == Some("thursday")
+            && schedule.time.as_deref() == Some("09:00")
+            && schedule.timezone.as_deref() == Some("Etc/UTC");
+        if !thursday {
+            return Err(format!(
+                "Dependabot {ecosystem} must run weekly on Thursday at 09:00 Etc/UTC"
+            ));
+        }
+    } else if schedule.interval != "daily" {
+        return Err(format!("Dependabot {ecosystem} must run daily"));
+    }
+    Ok(())
+}
+
+/// Checks one entry: rooted, scheduled, canonically labelled, catch-all last.
 fn check_entry(configured: &Update, ecosystem: &str) -> Result<(), String> {
     if configured.directory != "/" {
         return Err(format!(
             "Dependabot {ecosystem} must cover the repository root"
         ));
     }
-    if configured.schedule.interval != "daily" {
-        return Err(format!("Dependabot {ecosystem} must run daily"));
-    }
+    check_schedule(&configured.schedule, ecosystem)?;
     if configured.labels != ["dependencies", ecosystem] {
         return Err(format!(
             "Dependabot {ecosystem} must retain its canonical labels"
@@ -146,4 +169,59 @@ fn dependabot_entries_cover_the_root_with_daily_minor_and_patch_updates() -> Res
         check_entry(configured, ecosystem)?;
     }
     Ok(())
+}
+
+/// Builds a schedule from its parts.
+fn schedule(interval: &str, day: Option<&str>, time: Option<&str>, zone: Option<&str>) -> Schedule {
+    Schedule {
+        interval: interval.to_owned(),
+        day: day.map(str::to_owned),
+        time: time.map(str::to_owned),
+        timezone: zone.map(str::to_owned),
+    }
+}
+
+#[test]
+fn the_toolchain_schedule_accepts_only_weekly_thursday_at_nine_utc() {
+    let thursday = schedule("weekly", Some("thursday"), Some("09:00"), Some("Etc/UTC"));
+    assert!(
+        check_schedule(&thursday, "rust-toolchain").is_ok(),
+        "the Thursday 09:00 Etc/UTC schedule was rejected for rust-toolchain"
+    );
+
+    let wrong = [
+        schedule("daily", None, None, None),
+        schedule("weekly", Some("friday"), Some("09:00"), Some("Etc/UTC")),
+        schedule("weekly", Some("thursday"), Some("00:00"), Some("Etc/UTC")),
+        schedule(
+            "weekly",
+            Some("thursday"),
+            Some("09:00"),
+            Some("Europe/London"),
+        ),
+        schedule("weekly", Some("thursday"), Some("09:00"), None),
+        schedule("weekly", None, None, None),
+    ];
+    for candidate in &wrong {
+        assert!(
+            check_schedule(candidate, "rust-toolchain").is_err(),
+            "accepted a schedule that is not Thursday 09:00 Etc/UTC"
+        );
+    }
+}
+
+#[test]
+fn the_other_ecosystems_stay_daily() {
+    let daily = schedule("daily", None, None, None);
+    let weekly = schedule("weekly", Some("thursday"), Some("09:00"), Some("Etc/UTC"));
+    for ecosystem in ["github-actions", "cargo"] {
+        assert!(
+            check_schedule(&daily, ecosystem).is_ok(),
+            "{ecosystem} was rejected for running daily"
+        );
+        assert!(
+            check_schedule(&weekly, ecosystem).is_err(),
+            "{ecosystem} was accepted on a weekly schedule"
+        );
+    }
 }

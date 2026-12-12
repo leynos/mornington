@@ -385,14 +385,15 @@ or a general subprocess framework.
 ## Toolchain updates
 
 `rust-toolchain.toml` pins a dated nightly. Dependabot's `rust-toolchain` entry
-in `.github/dependabot.yml` (directory `/`, daily, the `dependencies` and
-`rust-toolchain` labels, one `minor-and-patch` catch-all group) opens a pull
-request when a newer toolchain exists. Review it like any other change: CI
-builds and tests the project on the new toolchain. Dated nightly versions carry
-no SemVer meaning, so whether Dependabot groups a bump or opens it alone
-depends on how it classifies the version; both are normal. The entry sets no
-cooldown: Dependabot's toolchain fetcher publishes no release date, so a
-cooldown would delay nothing.
+in `.github/dependabot.yml` (directory `/`, weekly on Thursday at 09:00 in
+`Etc/UTC`, the `dependencies` and `rust-toolchain` labels, one
+`minor-and-patch` catch-all group) opens a pull request when a newer toolchain
+exists. Review it like any other change: CI builds and tests the project on the
+new toolchain. Dated nightly versions carry no SemVer meaning, so whether
+Dependabot groups a bump or opens it alone depends on how it classifies the
+version; both are normal. The entry sets no cooldown: a cooldown would filter
+out the same-day Thursday nightly, and the weekly schedule already does that
+job.
 
 `release.yml` reads the channel from `rust-toolchain.toml` once, in a step that
 precedes the toolchain setup, and passes it to both the `setup-rust` toolchain
