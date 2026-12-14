@@ -168,7 +168,8 @@ flowchart TD
     Assigned -->|No| Config[Cargo config defaults]
     Assigned -->|Development path| Compose[Compose inherited flags with DEV_RUST_FLAGS]
     Assigned -->|Coverage| Coverage[Use coverage-specific flags]
-    Assigned -->|Release| Release[Compose inherited flags with release flags]
+    Assigned -->|Release target| Release[Compose inherited flags with release flags]
+    Assigned -->|Release workflow| Workflow[Set only -Zthreads=8 through setup-rust]
     Config --> Fast[Parallel rustc frontend]
     Compose --> Fast
     Fast --> Linux{Linux?}
@@ -177,6 +178,7 @@ flowchart TD
     Coverage --> LLVM[Use LLVM code-generation backend]
     LLVM --> Lld[Use clang with lld linker]
     Release --> Stable[Use release profile and platform linker]
+    Workflow --> Stable
 ```
 
 The diagram separates the coverage backend from its linker: LLVM generates
