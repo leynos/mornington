@@ -199,7 +199,10 @@ and for coverage and release targets on Linux. Its development Cargo and
 Whitaker recipes append `DEV_RUST_FLAGS` to the caller value. The CI contract in
 `tests/build_standard_ci_contract.rs` checks each `setup-rust` step for
 `install-mold`; it also checks the coverage backend and strict Whitaker
-provisioning. The workflow-route contract in
+provisioning. Use `tests/build_standard_workflow_flags_contract.rs` to check
+the CI, coverage and release `setup-rust` and `RUSTFLAGS` policies:
+`-D warnings` for CI and coverage, a non-empty release `RUSTFLAGS`, and no
+`-Zpolonius` or Cranelift flags. The workflow-route contract in
 `tests/build_standard_workflow_routes.rs` checks discovered Linux test routes.
 `tests/build_standard_support/ci_steps.rs` owns the test-only repository-CI
 YAML reader, while `tests/build_standard_support/workflow_routes.rs` and its

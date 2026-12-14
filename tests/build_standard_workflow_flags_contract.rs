@@ -167,6 +167,7 @@ fn coverage_problems(name: &str, env: Option<&Environment>) -> Vec<String> {
 fn problems(name: &str, workflow: &[Step], route: Route) -> Vec<String> {
     let mut found = Vec::new();
     let mut setups = 0_usize;
+    let mut coverage_steps = 0_usize;
     for step in workflow {
         let uses = step.uses.as_deref().unwrap_or_default();
         if uses.contains("setup-rust@") {
@@ -177,8 +178,14 @@ fn problems(name: &str, workflow: &[Step], route: Route) -> Vec<String> {
                 .and_then(|inputs| inputs.rustflags.as_deref());
             found.extend(setup_problems(name, flags, route));
         } else if uses.contains("generate-coverage@") {
+            coverage_steps += 1;
             found.extend(coverage_problems(name, step.env.as_ref()));
         }
+    }
+    if matches!(route, Route::DenyWarnings) && coverage_steps == 0 {
+        found.push(format!(
+            "{name}: no generate-coverage step was found, so its RUSTFLAGS are unchecked"
+        ));
     }
     if setups == 0 {
         found.push(format!(
@@ -221,6 +228,20 @@ fn workflows_keep_their_flag_policy() -> Result<(), String> {
 /// Edits the parsed steps in place and reports how many fields it changed.
 type Mutation = fn(&mut [Step]) -> usize;
 
+/// Whether a step runs the shared `setup-rust` action.
+fn is_setup_rust(step: &Step) -> bool {
+    step.uses
+        .as_deref()
+        .is_some_and(|uses| uses.contains("setup-rust@"))
+}
+
+/// Whether a step runs the shared coverage action.
+fn is_coverage(step: &Step) -> bool {
+    step.uses
+        .as_deref()
+        .is_some_and(|uses| uses.contains("generate-coverage@"))
+}
+
 /// Rewrites every coverage `RUSTFLAGS` value.
 fn edit_coverage_flags(steps: &mut [Step], edit: fn(&str) -> String) -> usize {
     let mut changed = 0;
@@ -236,11 +257,7 @@ fn edit_coverage_flags(steps: &mut [Step], edit: fn(&str) -> String) -> usize {
 /// Rewrites every `setup-rust` `rustflags` input.
 fn set_setup_flags(steps: &mut [Step], value: &str) -> usize {
     let mut changed = 0;
-    for step in steps.iter_mut().filter(|step| {
-        step.uses
-            .as_deref()
-            .is_some_and(|uses| uses.contains("setup-rust@"))
-    }) {
+    for step in steps.iter_mut().filter(|step| is_setup_rust(step)) {
         step.with = Some(Inputs {
             rustflags: Some(value.to_owned()),
         });
@@ -249,10 +266,78 @@ fn set_setup_flags(steps: &mut [Step], value: &str) -> usize {
     changed
 }
 
+/// Removes the `rustflags` input from every `setup-rust` step.
+fn remove_setup_flags(steps: &mut [Step]) -> usize {
+    let mut changed = 0;
+    for step in steps.iter_mut().filter(|step| is_setup_rust(step)) {
+        step.with = None;
+        changed += 1;
+    }
+    changed
+}
+
+/// Gives every coverage step a retired flag in `RUSTDOCFLAGS`.
+fn poison_coverage_docflags(steps: &mut [Step]) -> usize {
+    let mut changed = 0;
+    for step in steps.iter_mut().filter(|step| is_coverage(step)) {
+        let vars = step.env.get_or_insert(Environment {
+            rustflags: None,
+            rustdocflags: None,
+        });
+        vars.rustdocflags = Some("-Zpolonius=next".to_owned());
+        changed += 1;
+    }
+    changed
+}
+
+/// Stops every coverage step being detected, as if the step were removed.
+fn remove_coverage_steps(steps: &mut [Step]) -> usize {
+    let mut changed = 0;
+    for step in steps.iter_mut().filter(|step| is_coverage(step)) {
+        step.uses = None;
+        changed += 1;
+    }
+    changed
+}
+
 /// Each way of losing the policy is refused, so the check cannot pass vacuously.
+///
+/// The `Makefile` and `.cargo/config.toml` are out of scope here: their flag
+/// policy belongs to `build_standard_make_contract.rs` and
+/// `build_standard_contract.rs`, which parse those files.
 #[test]
 fn flag_mutations_are_refused() -> Result<(), String> {
-    let cases: [(&str, &str, Mutation); 4] = [
+    let cases: [(&str, &str, Mutation); 10] = [
+        (
+            "CI setup replaces the flags without -D warnings",
+            "ci.yml",
+            |steps| set_setup_flags(steps, "-Zthreads=8"),
+        ),
+        (
+            "coverage setup replaces the flags without -D warnings",
+            "coverage-main.yml",
+            |steps| set_setup_flags(steps, "-Zthreads=8"),
+        ),
+        (
+            "release setup loses its flags input",
+            "release.yml",
+            remove_setup_flags,
+        ),
+        (
+            "coverage RUSTDOCFLAGS regain the Polonius flag",
+            "ci.yml",
+            poison_coverage_docflags,
+        ),
+        (
+            "CI loses its coverage step",
+            "ci.yml",
+            remove_coverage_steps,
+        ),
+        (
+            "coverage workflow loses its coverage step",
+            "coverage-main.yml",
+            remove_coverage_steps,
+        ),
         ("coverage drops -D warnings", "ci.yml", |steps| {
             edit_coverage_flags(steps, |flags| flags.replace("-D warnings", ""))
         }),
