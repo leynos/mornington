@@ -69,10 +69,28 @@ enum Route {
     NonEmpty,
 }
 
+/// One workflow document and the name its complaints carry.
+#[derive(Clone, Copy)]
+struct Document<'a> {
+    /// The workflow's file name.
+    name: &'a str,
+    /// The workflow's YAML text.
+    text: &'a str,
+}
+
+/// The flag value under inspection, named for the complaint.
+#[derive(Clone, Copy)]
+struct Subject<'a> {
+    /// The workflow's file name.
+    name: &'a str,
+    /// What the flags belong to, such as the coverage `RUSTFLAGS`.
+    what: &'a str,
+}
+
 /// Returns the steps of every job in a workflow.
-fn steps(name: &str, text: &str) -> Result<Vec<Step>, String> {
-    let parsed: Workflow =
-        serde_saphyr::from_str(text).map_err(|error| format!("{name}: {error}"))?;
+fn steps(document: Document<'_>) -> Result<Vec<Step>, String> {
+    let parsed: Workflow = serde_saphyr::from_str(document.text)
+        .map_err(|error| format!("{}: {error}", document.name))?;
     Ok(parsed
         .jobs
         .into_values()
@@ -81,12 +99,17 @@ fn steps(name: &str, text: &str) -> Result<Vec<Step>, String> {
 }
 
 /// Complains when a flag value names the retired Polonius flag or Cranelift.
-fn retired_flag_problems(name: &str, what: &str, flags: &str) -> Vec<String> {
+fn retired_flag_problems(subject: Subject<'_>, flags: &str) -> Vec<String> {
     let lowered = flags.to_lowercase();
     ["-zpolonius", "cranelift"]
         .into_iter()
         .filter(|retired| lowered.contains(retired))
-        .map(|retired| format!("{name}: {what} carries a retired flag ({retired}): {flags:?}"))
+        .map(|retired| {
+            format!(
+                "{}: {} carries a retired flag ({retired}): {flags:?}",
+                subject.name, subject.what
+            )
+        })
         .collect()
 }
 
@@ -104,8 +127,10 @@ fn setup_problems(name: &str, flags: Option<&str>, route: Route) -> Vec<String> 
         _ => Vec::new(),
     };
     found.extend(retired_flag_problems(
-        name,
-        "setup-rust rustflags",
+        Subject {
+            name,
+            what: "setup-rust rustflags",
+        },
         flags.unwrap_or_default(),
     ));
     found
@@ -122,23 +147,28 @@ fn coverage_problems(name: &str, env: Option<&Environment>) -> Vec<String> {
         ));
     }
     found.extend(retired_flag_problems(
-        name,
-        "coverage RUSTFLAGS",
+        Subject {
+            name,
+            what: "coverage RUSTFLAGS",
+        },
         rustflags.unwrap_or_default(),
     ));
     found.extend(retired_flag_problems(
-        name,
-        "coverage RUSTDOCFLAGS",
+        Subject {
+            name,
+            what: "coverage RUSTDOCFLAGS",
+        },
         rustdocflags.unwrap_or_default(),
     ));
     found
 }
 
 /// Returns every complaint about one workflow's flag values.
-fn problems(name: &str, text: &str, route: Route) -> Result<Vec<String>, String> {
+fn problems(document: Document<'_>, route: Route) -> Result<Vec<String>, String> {
+    let name = document.name;
     let mut found = Vec::new();
     let mut setups = 0_usize;
-    for step in steps(name, text)? {
+    for step in steps(document)? {
         let uses = step.uses.as_deref().unwrap_or_default();
         if uses.contains("setup-rust@") {
             setups += 1;
@@ -162,13 +192,27 @@ fn problems(name: &str, text: &str, route: Route) -> Result<Vec<String>, String>
 /// CI, coverage and release keep their flag policy and carry no retired flag.
 #[test]
 fn workflows_keep_their_flag_policy() -> Result<(), String> {
-    let mut found = problems("ci.yml", CI, Route::DenyWarnings)?;
+    let mut found = problems(
+        Document {
+            name: "ci.yml",
+            text: CI,
+        },
+        Route::DenyWarnings,
+    )?;
     found.extend(problems(
-        "coverage-main.yml",
-        COVERAGE_MAIN,
+        Document {
+            name: "coverage-main.yml",
+            text: COVERAGE_MAIN,
+        },
         Route::DenyWarnings,
     )?);
-    found.extend(problems("release.yml", RELEASE, Route::NonEmpty)?);
+    found.extend(problems(
+        Document {
+            name: "release.yml",
+            text: RELEASE,
+        },
+        Route::NonEmpty,
+    )?);
     if found.is_empty() {
         Ok(())
     } else {
@@ -183,44 +227,52 @@ fn flag_mutations_are_refused() -> Result<(), String> {
         (
             "coverage drops -D warnings",
             problems(
-                "ci.yml",
-                &CI.replacen(
-                    "\n          RUSTFLAGS: -D warnings -C link-arg",
-                    "\n          RUSTFLAGS: -C link-arg",
-                    1,
-                ),
+                Document {
+                    name: "ci.yml",
+                    text: &CI.replacen(
+                        "\n          RUSTFLAGS: -D warnings -C link-arg",
+                        "\n          RUSTFLAGS: -C link-arg",
+                        1,
+                    ),
+                },
                 Route::DenyWarnings,
             )?,
         ),
         (
             "coverage regains the Polonius flag",
             problems(
-                "ci.yml",
-                &CI.replacen(
-                    "\n          RUSTFLAGS: -D warnings",
-                    "\n          RUSTFLAGS: -Zpolonius=next -D warnings",
-                    1,
-                ),
+                Document {
+                    name: "ci.yml",
+                    text: &CI.replacen(
+                        "\n          RUSTFLAGS: -D warnings",
+                        "\n          RUSTFLAGS: -Zpolonius=next -D warnings",
+                        1,
+                    ),
+                },
                 Route::DenyWarnings,
             )?,
         ),
         (
             "release setup empties its flags",
             problems(
-                "release.yml",
-                &RELEASE.replacen("rustflags: -Zthreads=8", "rustflags: ''", 1),
+                Document {
+                    name: "release.yml",
+                    text: &RELEASE.replacen("rustflags: -Zthreads=8", "rustflags: ''", 1),
+                },
                 Route::NonEmpty,
             )?,
         ),
         (
             "release setup selects Cranelift",
             problems(
-                "release.yml",
-                &RELEASE.replacen(
-                    "rustflags: -Zthreads=8",
-                    "rustflags: -Zcodegen-backend=cranelift",
-                    1,
-                ),
+                Document {
+                    name: "release.yml",
+                    text: &RELEASE.replacen(
+                        "rustflags: -Zthreads=8",
+                        "rustflags: -Zcodegen-backend=cranelift",
+                        1,
+                    ),
+                },
                 Route::NonEmpty,
             )?,
         ),
