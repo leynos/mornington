@@ -115,10 +115,13 @@ builds on a fresh checkout.
 
 This project compiles with the Polonius alpha analysis, the default borrow
 checker on the dated nightly pinned in `rust-toolchain.toml`, so no flag
-selects it. Makefile recipes and workflows that set `RUSTFLAGS` must still
-re-state `-D warnings` and the build-standard flags, because the environment
-value overrides Cargo configuration. See [the Polonius policy](polonius.md) for
-the borrow-centric API and audit-tag conventions.
+selects it. Makefile recipes and workflows that set `RUSTFLAGS` must state
+every flag they need, because the environment value overrides Cargo
+configuration: development recipes re-state `-D warnings` and the
+build-standard flags, coverage states `-D warnings` and the `lld` link flag,
+and the release workflow sets only `-Zthreads=8`. See
+[the Polonius policy](polonius.md) for the borrow-centric API and audit-tag
+conventions.
 
 Generated CI and coverage workflows, plus the release workflow rendered for
 applications, take their base `RUSTFLAGS` from the shared `setup-rust` action,
