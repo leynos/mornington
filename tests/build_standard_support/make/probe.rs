@@ -265,7 +265,6 @@ fn validate_required_flags(test_calls: &[RecordedCall<'_>]) -> Result<(), String
     let required_flag_sequences: &[&[&str]] = &[
         &["-C", "target-cpu=native"],
         &["-D", "warnings"],
-        &["-Zpolonius=next"],
         &["-Zthreads=8"],
         &["-C", "link-arg=-fuse-ld=mold"],
     ];

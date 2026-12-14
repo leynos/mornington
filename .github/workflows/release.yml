@@ -57,7 +57,10 @@ jobs:
         with:
           expect-cache: any
           toolchain: ${{ steps.toolchain.outputs.channel }}
-          rustflags: -Zpolonius=next
+          # Keep RUSTFLAGS non-empty: an inherited value shadows the Linux
+          # linker flag that .cargo/config.toml sets, and the release runners
+          # do not install that linker.
+          rustflags: -Zthreads=8
       - name: Log Rust compiler configuration
         run: |-
           rustc --version

@@ -209,11 +209,11 @@ project:
 
 ### Borrow checker: Polonius, not NLL
 
-This repository compiles with the Polonius alpha analysis (`-Zpolonius=next`)
-on the dated nightly pinned in `rust-toolchain.toml`. Internal APIs should be
-borrow-centric: lookups and get-or-create accessors return references, keys are
-cloned only on insertion, and error context is built lazily. See
-`docs/polonius.md` for the full contract.
+This repository compiles with the Polonius alpha analysis, the default borrow
+checker on the dated nightly pinned in `rust-toolchain.toml`. Internal APIs
+should be borrow-centric: lookups and get-or-create accessors return
+references, keys are cloned only on insertion, and error context is built
+lazily. See `docs/polonius.md` for the full contract.
 
 - Never rewrite a site tagged `POLONIUS(...)` into a double lookup, an
   `entry(key.clone())` call, id or index indirection, or eager error context.
@@ -222,7 +222,7 @@ cloned only on insertion, and error context is built lazily. See
 - Respect `POLONIUS-REFUSED(...)` tags. Polonius does not relax aliasing,
   suspension-point, lock-boundary, or thread-boundary constraints.
 - Verify new borrow-sensitive code with the project toolchain and classify it
-  with and without `-Zpolonius=next` as described in `docs/polonius.md`.
+  against plain NLL on stable, as described in `docs/polonius.md`.
 
 - On a fresh Linux checkout, run `make install-build-tools` and then
   `make check-build-tools` before build, test, or typecheck work. `make lint`
@@ -296,8 +296,8 @@ cloned only on insertion, and error context is built lazily. See
     Use `make fmt` (`cargo fmt --all`) to apply formatting fixes reported
     by the formatter check.
 - The `make lint` and `make test` recipes compose `DEV_RUST_FLAGS` (warnings
-  denied, `-Zpolonius=next`, `-Zthreads=8`, and `mold` on Linux) onto any
-  inherited `RUSTFLAGS` rather than replacing it.
+  denied, `-Zthreads=8`, and `mold` on Linux) onto any inherited `RUSTFLAGS`
+  rather than replacing it.
 - Clippy warnings MUST be disallowed.
 - Fix any warnings emitted during tests in the code itself rather than
   silencing them.

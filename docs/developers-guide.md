@@ -113,19 +113,20 @@ builds on a fresh checkout.
 
 ### Polonius borrow checker
 
-This project compiles with the Polonius alpha analysis (`-Zpolonius=next`) on
-the dated nightly pinned in `rust-toolchain.toml`. `.cargo/config.toml`
-supplies the flag by default; Makefile recipes and workflows that set
-`RUSTFLAGS` must re-state it because the environment value overrides Cargo
-configuration. See [the Polonius policy](polonius.md) for the borrow-centric
-API and audit-tag conventions.
+This project compiles with the Polonius alpha analysis, the default borrow
+checker on the dated nightly pinned in `rust-toolchain.toml`, so no flag
+selects it. Makefile recipes and workflows that set `RUSTFLAGS` must still
+re-state `-D warnings` and the build-standard flags, because the environment
+value overrides Cargo configuration. See [the Polonius policy](polonius.md) for
+the borrow-centric API and audit-tag conventions.
 
 Generated CI and coverage workflows, plus the release workflow rendered for
-applications, pass this base flag through the shared `setup-rust` action's
-`rustflags` input. Library renders do not include `release.yml`. The pinned
-revision must expose that input, and coverage overrides must repeat the
-selected base flag alongside their `lld` linker flag. Contract tests should
-assert these inputs and combined flags.
+applications, take their base `RUSTFLAGS` from the shared `setup-rust` action,
+whose default is `-D warnings`; the release workflow sets its own `rustflags`
+input, because an inherited value shadows the Linux `mold` link flag in
+`.cargo/config.toml`. Library renders do not include `release.yml`. Coverage
+overrides must repeat `-D warnings` alongside their `lld` linker flag. Contract
+tests should assert these inputs and combined flags.
 
 Development builds use LLVM, the default codegen backend. On Linux targets,
 `.cargo/config.toml` configures clang to link with `mold` so debug builds link
@@ -176,9 +177,8 @@ flowchart TD
 ```
 
 The diagram separates the coverage backend from its linker: LLVM generates
-instrumented code, while `lld` links it. Release retains warning denial and
-Polonius, but leaves out the development-only parallel frontend and `mold`
-flags.
+instrumented code, while `lld` links it. Release retains warning denial, but
+leaves out the development-only parallel frontend and `mold` flags.
 
 On Linux, install `mold` before building: the configuration names it, so a
 build without it fails at link time. CI installs it through `setup-rust`'s

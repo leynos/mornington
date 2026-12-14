@@ -25,7 +25,7 @@ pub const COVERAGE_ACTION: &str = "leynos/shared-actions/.github/actions/generat
 const COVERAGE_ENVIRONMENT: &[&str] = &[
     "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang",
     "CARGO_PROFILE_DEV_CODEGEN_BACKEND: llvm",
-    "RUSTFLAGS: -Zpolonius=next -C link-arg=-fuse-ld=lld",
+    "RUSTFLAGS: -D warnings -C link-arg=-fuse-ld=lld",
     "CFLAGS: -fuse-ld=lld",
     "LDFLAGS: -fuse-ld=lld",
 ];
