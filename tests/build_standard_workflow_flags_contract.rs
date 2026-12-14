@@ -31,7 +31,7 @@ struct Job {
 }
 
 /// The step fields these contracts read.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Step {
     /// The action the step uses.
     uses: Option<String>,
@@ -42,14 +42,14 @@ struct Step {
 }
 
 /// The one action input these contracts read.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Inputs {
     /// The `setup-rust` base `RUSTFLAGS`.
     rustflags: Option<String>,
 }
 
 /// The environment variables these contracts read.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Environment {
     /// The compiler flags the step exports.
     #[serde(rename = "RUSTFLAGS")]
@@ -164,11 +164,10 @@ fn coverage_problems(name: &str, env: Option<&Environment>) -> Vec<String> {
 }
 
 /// Returns every complaint about one workflow's flag values.
-fn problems(document: Document<'_>, route: Route) -> Result<Vec<String>, String> {
-    let name = document.name;
+fn problems(name: &str, workflow: &[Step], route: Route) -> Vec<String> {
     let mut found = Vec::new();
     let mut setups = 0_usize;
-    for step in steps(document)? {
+    for step in workflow {
         let uses = step.uses.as_deref().unwrap_or_default();
         if uses.contains("setup-rust@") {
             setups += 1;
@@ -186,33 +185,32 @@ fn problems(document: Document<'_>, route: Route) -> Result<Vec<String>, String>
             "{name}: no setup-rust step was found, so the check proves nothing"
         ));
     }
-    Ok(found)
+    found
+}
+
+/// One workflow's name, parsed steps and the policy it must keep.
+type Entry = (&'static str, Vec<Step>, Route);
+
+/// The three workflows, parsed once, with the policy each must keep.
+fn corpus() -> Result<Vec<Entry>, String> {
+    let documents = [
+        (CI, "ci.yml", Route::DenyWarnings),
+        (COVERAGE_MAIN, "coverage-main.yml", Route::DenyWarnings),
+        (RELEASE, "release.yml", Route::NonEmpty),
+    ];
+    documents
+        .into_iter()
+        .map(|(text, name, route)| Ok((name, steps(Document { name, text })?, route)))
+        .collect()
 }
 
 /// CI, coverage and release keep their flag policy and carry no retired flag.
 #[test]
 fn workflows_keep_their_flag_policy() -> Result<(), String> {
-    let mut found = problems(
-        Document {
-            name: "ci.yml",
-            text: CI,
-        },
-        Route::DenyWarnings,
-    )?;
-    found.extend(problems(
-        Document {
-            name: "coverage-main.yml",
-            text: COVERAGE_MAIN,
-        },
-        Route::DenyWarnings,
-    )?);
-    found.extend(problems(
-        Document {
-            name: "release.yml",
-            text: RELEASE,
-        },
-        Route::NonEmpty,
-    )?);
+    let found: Vec<String> = corpus()?
+        .iter()
+        .flat_map(|(name, workflow, route)| problems(name, workflow, *route))
+        .collect();
     if found.is_empty() {
         Ok(())
     } else {
@@ -220,65 +218,65 @@ fn workflows_keep_their_flag_policy() -> Result<(), String> {
     }
 }
 
+/// Edits the parsed steps in place and reports how many fields it changed.
+type Mutation = fn(&mut [Step]) -> usize;
+
+/// Rewrites every coverage `RUSTFLAGS` value.
+fn edit_coverage_flags(steps: &mut [Step], edit: fn(&str) -> String) -> usize {
+    let mut changed = 0;
+    for vars in steps.iter_mut().filter_map(|step| step.env.as_mut()) {
+        if let Some(flags) = vars.rustflags.as_mut() {
+            *flags = edit(flags);
+            changed += 1;
+        }
+    }
+    changed
+}
+
+/// Rewrites every `setup-rust` `rustflags` input.
+fn set_setup_flags(steps: &mut [Step], value: &str) -> usize {
+    let mut changed = 0;
+    for step in steps.iter_mut().filter(|step| {
+        step.uses
+            .as_deref()
+            .is_some_and(|uses| uses.contains("setup-rust@"))
+    }) {
+        step.with = Some(Inputs {
+            rustflags: Some(value.to_owned()),
+        });
+        changed += 1;
+    }
+    changed
+}
+
 /// Each way of losing the policy is refused, so the check cannot pass vacuously.
 #[test]
 fn flag_mutations_are_refused() -> Result<(), String> {
-    let cases = [
-        (
-            "coverage drops -D warnings",
-            problems(
-                Document {
-                    name: "ci.yml",
-                    text: &CI.replacen(
-                        "\n          RUSTFLAGS: -D warnings -C link-arg",
-                        "\n          RUSTFLAGS: -C link-arg",
-                        1,
-                    ),
-                },
-                Route::DenyWarnings,
-            )?,
-        ),
-        (
-            "coverage regains the Polonius flag",
-            problems(
-                Document {
-                    name: "ci.yml",
-                    text: &CI.replacen(
-                        "\n          RUSTFLAGS: -D warnings",
-                        "\n          RUSTFLAGS: -Zpolonius=next -D warnings",
-                        1,
-                    ),
-                },
-                Route::DenyWarnings,
-            )?,
-        ),
-        (
-            "release setup empties its flags",
-            problems(
-                Document {
-                    name: "release.yml",
-                    text: &RELEASE.replacen("rustflags: -Zthreads=8", "rustflags: ''", 1),
-                },
-                Route::NonEmpty,
-            )?,
-        ),
-        (
-            "release setup selects Cranelift",
-            problems(
-                Document {
-                    name: "release.yml",
-                    text: &RELEASE.replacen(
-                        "rustflags: -Zthreads=8",
-                        "rustflags: -Zcodegen-backend=cranelift",
-                        1,
-                    ),
-                },
-                Route::NonEmpty,
-            )?,
-        ),
+    let cases: [(&str, &str, Mutation); 4] = [
+        ("coverage drops -D warnings", "ci.yml", |steps| {
+            edit_coverage_flags(steps, |flags| flags.replace("-D warnings", ""))
+        }),
+        ("coverage regains the Polonius flag", "ci.yml", |steps| {
+            edit_coverage_flags(steps, |flags| format!("-Zpolonius=next {flags}"))
+        }),
+        ("release setup empties its flags", "release.yml", |steps| {
+            set_setup_flags(steps, "")
+        }),
+        ("release setup selects Cranelift", "release.yml", |steps| {
+            set_setup_flags(steps, "-Zcodegen-backend=cranelift")
+        }),
     ];
-    for (description, found) in cases {
-        if found.is_empty() {
+    for (description, workflow_name, mutate) in cases {
+        let (name, mut workflow, route) = corpus()?
+            .into_iter()
+            .find(|(name, ..)| *name == workflow_name)
+            .ok_or_else(|| format!("no {workflow_name} in the corpus"))?;
+        if mutate(&mut workflow) == 0 {
+            return Err(format!(
+                "the mutation found nothing to change: {description}"
+            ));
+        }
+        if problems(name, &workflow, route).is_empty() {
             return Err(format!("the contract accepted: {description}"));
         }
     }
