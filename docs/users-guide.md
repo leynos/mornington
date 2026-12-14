@@ -59,8 +59,10 @@ code-generation backend for instrumentation. Separately, it selects `clang`
 with the `lld` linker (`-fuse-ld=lld`) for LLVM coverage compatibility; `lld`
 is a linker, not a code-generation backend. Coverage omits `-Zthreads=8` and
 the development linker selection, and `make check-coverage-tools` also verifies
-`ld.lld` is available. Release preserves caller flags and warning denial while
-omitting the development-only frontend and linker flags.
+`ld.lld` is available. The `make release` target preserves caller flags and
+warning denial while omitting the development-only frontend and linker flags.
+The release workflow is a separate route: it sets only `-Zthreads=8` through
+`setup-rust`, without `-D warnings`.
 
 ## Validation and Environment Policy
 

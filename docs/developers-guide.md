@@ -180,8 +180,10 @@ flowchart TD
 ```
 
 The diagram separates the coverage backend from its linker: LLVM generates
-instrumented code, while `lld` links it. Release retains warning denial, but
-leaves out the development-only parallel frontend and `mold` flags.
+instrumented code, while `lld` links it. The `make release` target retains
+warning denial, but leaves out the development-only parallel frontend and
+`mold` flags. The release workflow is a separate route: it sets only
+`-Zthreads=8` through `setup-rust`, without `-D warnings`.
 
 On Linux, install `mold` before building: the configuration names it, so a
 build without it fails at link time. CI installs it through `setup-rust`'s
