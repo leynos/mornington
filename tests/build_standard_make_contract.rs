@@ -137,9 +137,9 @@ fn command_reader_ignores_cargo_paths_on_non_cargo_commands() -> Result<(), Stri
 
 #[test]
 fn command_reader_recognizes_probe_cargo() -> Result<(), String> {
-    let commands = commands_from("RUSTFLAGS=\"-Zpolonius=next\" probe-cargo test")?;
+    let commands = commands_from("RUSTFLAGS=\"-C target-cpu=native\" probe-cargo test")?;
     let expected = vec![Assignment::Flags(
-        Flags::from_words(["-Zpolonius=next"]),
+        Flags::from_words(["-C", "target-cpu=native"]),
         false,
     )];
     if commands == expected {
@@ -255,7 +255,7 @@ fn clippy_uses_workspace_all_targets_and_all_features() -> Result<(), String> {
     }
 }
 
-/// A release build keeps the caller's flags, warning denial, and Polonius,
+/// A release build keeps the caller's flags and warning denial,
 /// while excluding the development frontend and linker. Mutations of the
 /// assignment must make each part of that contract fail.
 #[test]
@@ -272,7 +272,6 @@ fn is_release_route(assignment: &Assignment) -> bool {
         Assignment::Flags(flags, inherits) => {
             *inherits
                 && flags.names("-Dwarnings")
-                && flags.names("-Zpolonius=next")
                 && !flags.names_threads()
                 && !flags.names_linker()
         }
@@ -292,16 +291,15 @@ fn release_host_route_is_valid(host: Host, name: &str) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!(
-            "make release on {name} lost caller, warning, or Polonius flags, or acquired \
-             development flags: {command:?}"
+            "make release on {name} lost caller or warning flags, or acquired development flags: \
+             {command:?}"
         ))
     }
 }
 
 /// Proves each flag or inheritance mutation invalidates the release route.
 fn release_mutations_are_rejected() -> Result<(), String> {
-    let approved =
-        "RUSTFLAGS=\"${RUSTFLAGS:+$RUSTFLAGS }-D warnings -Zpolonius=next\" cargo build --release";
+    let approved = "RUSTFLAGS=\"${RUSTFLAGS:+$RUSTFLAGS }-D warnings\" cargo build --release";
     if !is_release_route(&assigned_rustflags(approved)?) {
         return Err("the approved release assignment failed before testing mutations".to_owned());
     }
@@ -312,22 +310,15 @@ fn release_mutations_are_rejected() -> Result<(), String> {
         ),
         (
             "warning denial removed",
-            approved.replace("-D warnings ", ""),
-        ),
-        (
-            "Polonius flag removed",
-            approved.replace(" -Zpolonius=next", ""),
+            approved.replace("-D warnings", ""),
         ),
         (
             "development frontend added",
-            approved.replace("-Zpolonius=next", "-Zpolonius=next -Zthreads=8"),
+            approved.replace("-D warnings", "-D warnings -Zthreads=8"),
         ),
         (
             "development linker added",
-            approved.replace(
-                "-Zpolonius=next",
-                "-Zpolonius=next -C link-arg=-fuse-ld=mold",
-            ),
+            approved.replace("-D warnings", "-D warnings -C link-arg=-fuse-ld=mold"),
         ),
     ] {
         if is_release_route(&assigned_rustflags(&mutation)?) {

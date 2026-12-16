@@ -25,7 +25,6 @@ jobs:
         uses: leynos/shared-actions/.github/actions/setup-rust@8a83824b29dfe8f861714b544dc85fb925ed010c
         with:
           install-mold: 'true'
-          rustflags: -Zpolonius=next
           use-sccache: "${{ env.ACT != 'true' }}"
       - name: Log Rust compiler configuration
         run: |-
@@ -99,7 +98,7 @@ jobs:
         run: |
           echo "Coverage linker: clang"
           echo "Coverage codegen backend: llvm"
-          echo "Coverage RUSTFLAGS: -Zpolonius=next -C link-arg=-fuse-ld=lld"
+          echo "Coverage RUSTFLAGS: -D warnings -C link-arg=-fuse-ld=lld"
           echo "Coverage CFLAGS: -fuse-ld=lld"
           echo "Coverage LDFLAGS: -fuse-ld=lld"
       - name: Test in Act
@@ -111,7 +110,7 @@ jobs:
         env:
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang
           CARGO_PROFILE_DEV_CODEGEN_BACKEND: llvm
-          RUSTFLAGS: -Zpolonius=next -C link-arg=-fuse-ld=lld
+          RUSTFLAGS: -D warnings -C link-arg=-fuse-ld=lld
           CFLAGS: -fuse-ld=lld
           LDFLAGS: -fuse-ld=lld
         with:

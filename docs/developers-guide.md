@@ -113,19 +113,23 @@ builds on a fresh checkout.
 
 ### Polonius borrow checker
 
-This project compiles with the Polonius alpha analysis (`-Zpolonius=next`) on
-the dated nightly pinned in `rust-toolchain.toml`. `.cargo/config.toml`
-supplies the flag by default; Makefile recipes and workflows that set
-`RUSTFLAGS` must re-state it because the environment value overrides Cargo
-configuration. See [the Polonius policy](polonius.md) for the borrow-centric
-API and audit-tag conventions.
+This project compiles with the Polonius alpha analysis, the default borrow
+checker on the dated nightly pinned in `rust-toolchain.toml`, so no flag
+selects it. Makefile recipes and workflows that set `RUSTFLAGS` must state
+every flag they need, because the environment value overrides Cargo
+configuration: development recipes re-state `-D warnings` and the
+build-standard flags, coverage states `-D warnings` and the `lld` link flag,
+and the release workflow sets only `-Zthreads=8`. See
+[the Polonius policy](polonius.md) for the borrow-centric API and audit-tag
+conventions.
 
 Generated CI and coverage workflows, plus the release workflow rendered for
-applications, pass this base flag through the shared `setup-rust` action's
-`rustflags` input. Library renders do not include `release.yml`. The pinned
-revision must expose that input, and coverage overrides must repeat the
-selected base flag alongside their `lld` linker flag. Contract tests should
-assert these inputs and combined flags.
+applications, take their base `RUSTFLAGS` from the shared `setup-rust` action,
+whose default is `-D warnings`; the release workflow sets its own `rustflags`
+input, because an inherited value shadows the Linux `mold` link flag in
+`.cargo/config.toml`. Library renders do not include `release.yml`. Coverage
+overrides must repeat `-D warnings` alongside their `lld` linker flag. Contract
+tests should assert these inputs and combined flags.
 
 Development builds use LLVM, the default codegen backend. On Linux targets,
 `.cargo/config.toml` configures clang to link with `mold` so debug builds link
@@ -164,7 +168,8 @@ flowchart TD
     Assigned -->|No| Config[Cargo config defaults]
     Assigned -->|Development path| Compose[Compose inherited flags with DEV_RUST_FLAGS]
     Assigned -->|Coverage| Coverage[Use coverage-specific flags]
-    Assigned -->|Release| Release[Compose inherited flags with release flags]
+    Assigned -->|Release target| Release[Compose inherited flags with release flags]
+    Assigned -->|Release workflow| Workflow[Set only -Zthreads=8 through setup-rust]
     Config --> Fast[Parallel rustc frontend]
     Compose --> Fast
     Fast --> Linux{Linux?}
@@ -173,12 +178,14 @@ flowchart TD
     Coverage --> LLVM[Use LLVM code-generation backend]
     LLVM --> Lld[Use clang with lld linker]
     Release --> Stable[Use release profile and platform linker]
+    Workflow --> Stable
 ```
 
 The diagram separates the coverage backend from its linker: LLVM generates
-instrumented code, while `lld` links it. Release retains warning denial and
-Polonius, but leaves out the development-only parallel frontend and `mold`
-flags.
+instrumented code, while `lld` links it. The `make release` target retains
+warning denial, but leaves out the development-only parallel frontend and
+`mold` flags. The release workflow is a separate route: it sets only
+`-Zthreads=8` through `setup-rust`, without `-D warnings`.
 
 On Linux, install `mold` before building: the configuration names it, so a
 build without it fails at link time. CI installs it through `setup-rust`'s
@@ -192,7 +199,10 @@ and for coverage and release targets on Linux. Its development Cargo and
 Whitaker recipes append `DEV_RUST_FLAGS` to the caller value. The CI contract in
 `tests/build_standard_ci_contract.rs` checks each `setup-rust` step for
 `install-mold`; it also checks the coverage backend and strict Whitaker
-provisioning. The workflow-route contract in
+provisioning. Use `tests/build_standard_workflow_flags_contract.rs` to check
+the CI, coverage and release `setup-rust` and `RUSTFLAGS` policies:
+`-D warnings` for CI and coverage, a non-empty release `RUSTFLAGS`, and no
+`-Zpolonius` or Cranelift flags. The workflow-route contract in
 `tests/build_standard_workflow_routes.rs` checks discovered Linux test routes.
 `tests/build_standard_support/ci_steps.rs` owns the test-only repository-CI
 YAML reader, while `tests/build_standard_support/workflow_routes.rs` and its

@@ -25,9 +25,6 @@ export BUILD_TOOLS_PREFIX
 export PATH := $(BUILD_TOOLS_PREFIX)/bin:$(USER_BIN_PATH):$(PATH)
 CARGO ?= cargo
 BUILD_JOBS ?=
-# RUSTFLAGS overrides .cargo/config.toml, so recipes that set it must re-state
-# the Polonius flag explicitly.
-POLONIUS_FLAGS ?= -Zpolonius=next
 RUST_FLAGS ?=
 RUST_FLAGS := -D warnings $(RUST_FLAGS)
 # The development build standard (concordat rule `rust-build-defaults`): the
@@ -37,15 +34,15 @@ RUST_FLAGS := -D warnings $(RUST_FLAGS)
 STANDARD_THREADS_FLAG ?= -Zthreads=8
 BUILD_HOST_OS := $(shell uname -s)
 DEV_LINKER_FLAGS ?= $(if $(filter Linux,$(BUILD_HOST_OS)),-C link-arg=-fuse-ld=mold)
-DEV_RUST_FLAGS ?= $(RUST_FLAGS) $(POLONIUS_FLAGS) $(STANDARD_THREADS_FLAG) $(DEV_LINKER_FLAGS)
+DEV_RUST_FLAGS ?= $(RUST_FLAGS) $(STANDARD_THREADS_FLAG) $(DEV_LINKER_FLAGS)
 RUSTDOC_FLAGS ?=
-RUSTDOC_FLAGS := --cfg docsrs -D warnings $(POLONIUS_FLAGS) $(RUSTDOC_FLAGS)
+RUSTDOC_FLAGS := --cfg docsrs -D warnings $(RUSTDOC_FLAGS)
 CARGO_FLAGS ?= --all-targets --all-features
 CLIPPY_FLAGS ?= --workspace $(CARGO_FLAGS) -- $(RUST_FLAGS)
 TEST_FLAGS ?= $(CARGO_FLAGS)
 TEST_CMD := $(if $(shell $(CARGO) nextest --version 2>/dev/null),nextest run,test)
 COVERAGE_LINKER_FLAGS ?= -fuse-ld=lld
-COVERAGE_RUST_FLAGS ?= $(RUST_FLAGS) $(POLONIUS_FLAGS) -C link-arg=$(COVERAGE_LINKER_FLAGS)
+COVERAGE_RUST_FLAGS ?= $(RUST_FLAGS) -C link-arg=$(COVERAGE_LINKER_FLAGS)
 MDLINT ?= markdownlint-cli2
 NIXIE ?= nixie
 TYPOS_CONFIG_BUILDER_VERSION = v0.1.3
@@ -136,7 +133,7 @@ target/debug/$(TARGET): check-build-tools ## Build the debug binary
 	RUSTFLAGS="$${RUSTFLAGS:+$$RUSTFLAGS }$(DEV_RUST_FLAGS)" $(CARGO) build $(BUILD_JOBS) --bin $(TARGET)
 
 target/release/$(TARGET): ## Build the release binary
-	RUSTFLAGS="$${RUSTFLAGS:+$$RUSTFLAGS }$(RUST_FLAGS) $(POLONIUS_FLAGS)" $(CARGO) build $(BUILD_JOBS) --release --bin $(TARGET)
+	RUSTFLAGS="$${RUSTFLAGS:+$$RUSTFLAGS }$(RUST_FLAGS)" $(CARGO) build $(BUILD_JOBS) --release --bin $(TARGET)
 
 coverage: check-coverage-tools ## Generate lcov coverage with lld for llvm-tools compatibility
 	@echo "coverage linker flags: $(COVERAGE_LINKER_FLAGS)"

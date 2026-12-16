@@ -29,9 +29,10 @@ settings, and documented starter code. Library projects render `src/lib.rs`.
 Application projects render `src/main.rs`, `src/lib.rs`, release automation, and
 `[package.metadata.binstall]` metadata for binary installation.
 
-This project enables the Polonius alpha borrow checker (`-Zpolonius=next`) on
-its dated nightly toolchain. See the [Polonius policy](polonius.md) before
-changing the toolchain or borrow-centric APIs.
+This project uses the Polonius alpha borrow checker, the default on its dated
+nightly toolchain, so no flag selects it. See the
+[Polonius policy](polonius.md) before changing the toolchain or borrow-centric
+APIs.
 
 ## Rust Build Standard
 
@@ -47,11 +48,10 @@ Cargo selects one `rustflags` source rather than merging the configured sources
 with environment flags. Setting `RUSTFLAGS` replaces the values from
 `.cargo/config.toml`. The Makefile's development Cargo build, test, typecheck,
 Clippy, and Rustdoc commands preserve the caller's `RUSTFLAGS` and append the
-required warning denial, Polonius, nightly frontend, and Linux linker flags.
-The Whitaker lint invocation also preserves caller flags and appends the
-project development flags to its own Cargo work. Use the Make targets when
-invoking development builds so caller-specific flags do not discard the project
-defaults.
+required warning denial, nightly frontend, and Linux linker flags. The Whitaker
+lint invocation also preserves caller flags and appends the project development
+flags to its own Cargo work. Use the Make targets when invoking development
+builds so caller-specific flags do not discard the project defaults.
 
 Coverage and release are deliberate exceptions to the development flags.
 Coverage sets `CARGO_PROFILE_DEV_CODEGEN_BACKEND=llvm` to choose the dev
@@ -59,8 +59,10 @@ code-generation backend for instrumentation. Separately, it selects `clang`
 with the `lld` linker (`-fuse-ld=lld`) for LLVM coverage compatibility; `lld`
 is a linker, not a code-generation backend. Coverage omits `-Zthreads=8` and
 the development linker selection, and `make check-coverage-tools` also verifies
-`ld.lld` is available. Release preserves caller flags, warning denial, and
-Polonius while omitting the development-only frontend and linker flags.
+`ld.lld` is available. The `make release` target preserves caller flags and
+warning denial while omitting the development-only frontend and linker flags.
+The release workflow is a separate route: it sets only `-Zthreads=8` through
+`setup-rust`, without `-D warnings`.
 
 ## Validation and Environment Policy
 
