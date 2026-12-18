@@ -104,11 +104,18 @@ fn check_schedule(schedule: &Schedule, ecosystem: &str) -> Result<(), String> {
     if ecosystem == "rust-toolchain" {
         let thursday = schedule.interval == "weekly"
             && schedule.day.as_deref() == Some("thursday")
-            && schedule.time.as_deref() == Some("09:00")
             && schedule.timezone.as_deref() == Some("Etc/UTC");
         if !thursday {
             return Err(format!(
-                "Dependabot {ecosystem} must run weekly on Thursday at 09:00 Etc/UTC"
+                "Dependabot {ecosystem} must run weekly on Thursday in Etc/UTC"
+            ));
+        }
+        // The nightly is published by about 01:15 UTC, so an earlier run would
+        // pick up Wednesday's. Start times are spread across repositories, so
+        // the exact time is not pinned.
+        if schedule.time.as_deref().is_none_or(|time| time < "02:00") {
+            return Err(format!(
+                "Dependabot {ecosystem} must start at 02:00 UTC or later"
             ));
         }
     } else if schedule.interval != "daily" {
@@ -182,17 +189,20 @@ fn schedule(interval: &str, day: Option<&str>, time: Option<&str>, zone: Option<
 }
 
 #[test]
-fn the_toolchain_schedule_accepts_only_weekly_thursday_at_nine_utc() {
-    let thursday = schedule("weekly", Some("thursday"), Some("09:00"), Some("Etc/UTC"));
-    assert!(
-        check_schedule(&thursday, "rust-toolchain").is_ok(),
-        "the Thursday 09:00 Etc/UTC schedule was rejected for rust-toolchain"
-    );
+fn the_toolchain_schedule_accepts_only_weekly_thursday_from_two_utc() {
+    for time in ["02:00", "07:10"] {
+        let thursday = schedule("weekly", Some("thursday"), Some(time), Some("Etc/UTC"));
+        assert!(
+            check_schedule(&thursday, "rust-toolchain").is_ok(),
+            "the Thursday {time} Etc/UTC schedule was rejected for rust-toolchain"
+        );
+    }
 
     let wrong = [
         schedule("daily", None, None, None),
         schedule("weekly", Some("friday"), Some("09:00"), Some("Etc/UTC")),
-        schedule("weekly", Some("thursday"), Some("00:00"), Some("Etc/UTC")),
+        schedule("weekly", Some("thursday"), Some("00:30"), Some("Etc/UTC")),
+        schedule("weekly", Some("thursday"), None, Some("Etc/UTC")),
         schedule(
             "weekly",
             Some("thursday"),
@@ -205,7 +215,7 @@ fn the_toolchain_schedule_accepts_only_weekly_thursday_at_nine_utc() {
     for candidate in &wrong {
         assert!(
             check_schedule(candidate, "rust-toolchain").is_err(),
-            "accepted a schedule that is not Thursday 09:00 Etc/UTC"
+            "accepted a schedule that is not Thursday from 02:00 Etc/UTC"
         );
     }
 }
