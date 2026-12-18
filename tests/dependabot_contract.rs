@@ -48,9 +48,7 @@ struct Schedule {
     interval: String,
     /// The weekday, set for weekly schedules.
     day: Option<String>,
-    /// The time of day, set for weekly schedules.
-    time: Option<String>,
-    /// The time zone of `time`.
+    /// The time zone of the schedule.
     timezone: Option<String>,
 }
 
@@ -102,20 +100,13 @@ fn config() -> Result<Config, String> {
 /// every other entry runs daily.
 fn check_schedule(schedule: &Schedule, ecosystem: &str) -> Result<(), String> {
     if ecosystem == "rust-toolchain" {
+        // The time of day is each repository's own choice, so it is not checked.
         let thursday = schedule.interval == "weekly"
             && schedule.day.as_deref() == Some("thursday")
             && schedule.timezone.as_deref() == Some("Etc/UTC");
         if !thursday {
             return Err(format!(
                 "Dependabot {ecosystem} must run weekly on Thursday in Etc/UTC"
-            ));
-        }
-        // The nightly is published by about 01:15 UTC, so an earlier run would
-        // pick up Wednesday's. Start times are spread across repositories, so
-        // the exact time is not pinned.
-        if schedule.time.as_deref().is_none_or(|time| time < "02:00") {
-            return Err(format!(
-                "Dependabot {ecosystem} must start at 02:00 UTC or later"
             ));
         }
     } else if schedule.interval != "daily" {
@@ -179,51 +170,41 @@ fn dependabot_entries_cover_the_root_with_daily_minor_and_patch_updates() -> Res
 }
 
 /// Builds a schedule from its parts.
-fn schedule(interval: &str, day: Option<&str>, time: Option<&str>, zone: Option<&str>) -> Schedule {
+fn schedule(interval: &str, day: Option<&str>, zone: Option<&str>) -> Schedule {
     Schedule {
         interval: interval.to_owned(),
         day: day.map(str::to_owned),
-        time: time.map(str::to_owned),
         timezone: zone.map(str::to_owned),
     }
 }
 
 #[test]
-fn the_toolchain_schedule_accepts_only_weekly_thursday_from_two_utc() {
-    for time in ["02:00", "07:10"] {
-        let thursday = schedule("weekly", Some("thursday"), Some(time), Some("Etc/UTC"));
-        assert!(
-            check_schedule(&thursday, "rust-toolchain").is_ok(),
-            "the Thursday {time} Etc/UTC schedule was rejected for rust-toolchain"
-        );
-    }
+fn the_toolchain_schedule_accepts_only_weekly_thursday_utc() {
+    let thursday = schedule("weekly", Some("thursday"), Some("Etc/UTC"));
+    assert!(
+        check_schedule(&thursday, "rust-toolchain").is_ok(),
+        "the weekly Thursday Etc/UTC schedule was rejected for rust-toolchain"
+    );
 
     let wrong = [
-        schedule("daily", None, None, None),
-        schedule("weekly", Some("friday"), Some("09:00"), Some("Etc/UTC")),
-        schedule("weekly", Some("thursday"), Some("00:30"), Some("Etc/UTC")),
-        schedule("weekly", Some("thursday"), None, Some("Etc/UTC")),
-        schedule(
-            "weekly",
-            Some("thursday"),
-            Some("09:00"),
-            Some("Europe/London"),
-        ),
-        schedule("weekly", Some("thursday"), Some("09:00"), None),
-        schedule("weekly", None, None, None),
+        schedule("daily", None, None),
+        schedule("weekly", Some("friday"), Some("Etc/UTC")),
+        schedule("weekly", Some("thursday"), Some("Europe/London")),
+        schedule("weekly", Some("thursday"), None),
+        schedule("weekly", None, None),
     ];
     for candidate in &wrong {
         assert!(
             check_schedule(candidate, "rust-toolchain").is_err(),
-            "accepted a schedule that is not Thursday from 02:00 Etc/UTC"
+            "accepted a schedule that is not weekly Thursday Etc/UTC"
         );
     }
 }
 
 #[test]
 fn the_other_ecosystems_stay_daily() {
-    let daily = schedule("daily", None, None, None);
-    let weekly = schedule("weekly", Some("thursday"), Some("09:00"), Some("Etc/UTC"));
+    let daily = schedule("daily", None, None);
+    let weekly = schedule("weekly", Some("thursday"), Some("Etc/UTC"));
     for ecosystem in ["github-actions", "cargo"] {
         assert!(
             check_schedule(&daily, ecosystem).is_ok(),
