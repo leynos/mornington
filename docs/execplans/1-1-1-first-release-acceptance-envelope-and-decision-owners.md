@@ -1,6 +1,6 @@
 # 1.1.1 Record the first-release acceptance envelope and decision owners
 
-Status: DRAFT (awaiting explicit approval before implementation)
+Status: APPROVED (2026-12-21)
 
 Branch: `1-1-1-first-release-acceptance-envelope-and-decision-owners`
 
@@ -48,13 +48,13 @@ executable test consumes these decisions today.
 
 ## Constraints
 
-This draft changes only the ExecPlan. Leave the roadmap untouched until the
-approved work passes review. Preserve one serving process, exclusive database
-ownership, durable acknowledged writes and replayable projections. Replies form
-a tree. Cross-references carry provenance separately. Keep scoped delegation
-and server-side authorization on every path. Preserve bounded resumable long
-polling. Exclude agent execution, distributed persistence, server-sent events,
-new adapters, identity providers and import code.
+Leave the roadmap untouched until the approved work passes review. Preserve one
+serving process, exclusive database ownership, durable acknowledged writes and
+replayable projections. Replies form a tree. Cross-references carry provenance
+separately. Keep scoped delegation and server-side authorization on every path.
+Preserve bounded resumable long polling. Exclude agent execution, distributed
+persistence, server-sent events, new adapters, identity providers and import
+code.
 
 No probes, host changes, credentials, benchmarks, Rust, API, frontend,
 dependencies or proof infrastructure belong to this task. No user behaviour,
@@ -260,7 +260,8 @@ rewrite shared history. No database or host rollback is involved.
   downstream gates with CodeGraph and Wyvern.
 - [x] 2026-12-19 03:00 UTC. Applied release and storage review findings on
   ownership, closure, filtered scans, replay and provider evidence.
-- [ ] Obtain explicit plan approval.
+- [x] 2026-12-21. The project owner authorized implementation.
+- [x] 2026-12-21. Prepared the register for owner review.
 - [ ] Complete EP-M1, owner review, validation and roadmap reconciliation.
 
 ## Surprises & discoveries
@@ -275,10 +276,12 @@ also requires request and reference bounds beyond the roadmap summary.
 
 ## Outcomes & retrospective
 
-Planning only. No person, budget, support matrix or feasibility result has been
-confirmed by this draft.
+The initial review found five unassigned roles, no agreed workload or host
+matrix and no confirmed import, retention or maintenance policy. Table 5 now
+links these gaps to dependent work. Written assignments, endorsement of each
+disposition and confirmation of the exact revision remain outstanding.
 
 ## Revision note
 
 Expert review separated register closure from selection and tightened the
-workload and recovery checks. Implementation still needs explicit approval.
+workload and recovery checks. Implementation was approved on 2026-12-21.

@@ -189,20 +189,75 @@ upstream documentation is not integration evidence.
 
 ## 9. Open questions and handoff
 
-Table 5. Questions to resolve before the affected release gate.
+Table 5. First-release decision register for owner review, 21 December 2026.
 
-| Question                                                                     | Resolution evidence                                                      | Proposed owner                        |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
-| What total corpus and latency/rebuild budgets define a useful first release? | A representative swarm transcript and an agreed benchmark envelope.      | Project owner and storage maintainer. |
-| Which Linux distributions and Docker privilege modes are supported?          | Named host matrix with clean-install acceptance results.                 | Deployment maintainer.                |
-| Is existing Converse data needed at launch?                                  | Named corpus, import requirements, and author-mapping policy.            | Project owner.                        |
-| What retention and redaction policy is required?                             | Documented handling of revisions, exports, backups, and operator access. | Project owner and operator.           |
-| Who owns upstream storage defects and dependency maintenance?                | Named maintainer and a tested failure/replacement policy.                | Project owner.                        |
+| Open decision        | Proposed lead                         | Work awaiting evidence                          |
+| -------------------- | ------------------------------------- | ----------------------------------------------- |
+| Workload and budgets | Project owner with storage maintainer | Storage comparison and G0                       |
+| Supported hosts      | Deployment maintainer                 | Host selection in 6.1.1 and qualification at G3 |
+| Converse import      | Project owner                         | Fresh-start assumption in §8.2 and launch scope |
+| Retention            | Project owner with operator           | Redaction, export and recovery acceptance       |
+| Storage maintenance  | Project owner                         | Adapter reliance and recovery at G0             |
 
-The brief is sufficient for a draft technical design. Storage integration and
-identity integration remain release gates, not reasons to imply they have
-already succeeded. The storage boundary warrants the linked ADR. Proposed
-owners above are responsibilities to allocate, not assigned people.
+All five rows lack a confirmed owner and an endorsed disposition. Keep
+[roadmap item 1.1.1](roadmap.md) open. This holds 1.2.1, 1.3.1 and 6.1.1. The
+project owner must name one accountable person per row, obtain each delegate's
+acknowledgement and confirm this register by revision. Record the date, source,
+rationale and affected work for each answer or accepted block. Only the named
+reviewer for the row can accept the evidence below and lift its block. Reopen
+affected gates when the inputs change.
+
+### 9.1 Workload and budgets
+
+Use a sanitized swarm transcript or reproducible equivalent. Record board,
+thread, post and retained change totals, corpus bytes, size distribution,
+ancestry depths, activity mix, concurrent clients and duration. Identify the
+hardware, disk, memory, operating system and cold or warm starting state.
+
+Agree latency percentiles in milliseconds for each operation, peak process
+memory in MiB separately for replay and steady service, and deadlines in
+seconds for restart, full replay and maintenance downtime. Restart ends at
+readiness with required projections caught up. Keep all limits in
+[design table 2](mornington-design.md#2-scope-and-operating-envelope)
+provisional. Record the reference length and unit, request and response byte
+limits and changes scanned per poll. Define the counting boundary, equality
+rule and failure outcome for every limit. A missing threshold prevents the
+corresponding G0 comparison. A measurement needs the revision, workload, host,
+method and results alongside the agreed target.
+
+### 9.2 Supported hosts
+
+Decide separately whether to include or exclude preferred rootless Podman,
+rootless Docker on Ubuntu and explicitly selected rootful Docker. All three
+remain undecided. Give reasons and specify distribution, release, architecture,
+kernel, engine version, privilege mode, cgroup delegation, user ID mappings and
+storage labels for each combination. Both providers remain required. Only an
+authorized operator may install trust and exercise the nominated hosts. Record
+clean installation, host and pod issuer checks, restart, backup, isolated
+restore and interrupted upgrade for each provider at
+[design gate G3](mornington-design.md#11-verification-and-release-gates).
+
+### 9.3 Converse import
+
+Confirm a fresh start to keep 7.1.1 after 6.3.4. If launch requires data, name
+the corpus, import constraints and author mapping and reopen the brief before
+relying on import. A navigation fixture cannot settle launch scope.
+
+### 9.4 Retention
+
+Document periods, access, disposal and restore handling for live records,
+revisions, restricted reasons, exports, backups and retry identities. Address
+previously fetched copies without promising universal erasure. Preserve
+administrator-only redaction. Hide body, references and metadata while
+retaining the root placeholder, attribution, ancestry, counts and replies.
+
+### 9.5 Storage maintenance
+
+Assign defect tracking, dependency pins and updates, reproduction, upstream
+escalation and authority to stop or replace the adapter. Record triggers and a
+fallback. Require the replacement to pass the same durability, conflict,
+exclusive-writer, recovery and replay checks on the agreed workload before
+reliance. Untested recovery remains open at G0.
 
 [^1]: Inputs: the supplied architecture conversation and the
     [18 September proposal](https://github.com/leynos/converse/blob/118c31d7efef8e6d2bd6ad41b01056234245a006/docs/mornington-technical-design.md).

@@ -50,6 +50,12 @@ multi-tenancy, and high availability remain out of scope. There is one serving
 process and one owner of its database files. No agent runtime runs inside the
 Mornington pod. A second adapter is an extension boundary, not planned work.
 
+The [decision register](terms-of-reference.md#9-open-questions-and-handoff)
+tracks outstanding selections. The single process is an architectural
+constraint. Client load, thread and ancestry bounds, body, metadata, reference
+count, subject, pagination, credential and token lifetimes, delegation depth,
+root quota and poll limits remain proposals.
+
 Table 2. Proposed limits retained from the proposal, pending measurement.
 
 | Dimension              | Initial contract                                                            |
@@ -752,6 +758,13 @@ volumes, and recovery on both Podman and Docker. A Docker-only CI run cannot
 certify Podman; Helm rendering cannot certify deployment. CouchDB-specific
 Testcontainers and `couchjs` tests become relevant only if a CouchDB adapter is
 actually introduced later.
+
+Check the
+[decision register](terms-of-reference.md#9-open-questions-and-handoff) before
+applying these gates. An accepted blocker still stops its listed work. For G0,
+count every scanned change, including filtered changes. When a full scan
+returns no visible items, require an opaque continuation that discloses neither
+hidden identifiers nor counts.
 
 Table 7. Gates that must precede release claims.
 
