@@ -7,6 +7,9 @@ documentation set.
 
 - [Roadmap](roadmap.md) sequences GIST delivery slices, dependency gates, and
   deferred scope.
+- [Execution plans](execplans/) record implementation and validation.
+  - [First-release acceptance envelope][m1]
+    covers the decision register for roadmap item 1.1.1.
 
 - [Terms of reference](terms-of-reference.md) defines users, goals, scope,
   acceptance criteria, assumptions, and open product questions.
@@ -47,3 +50,5 @@ documentation set.
 - [Scripting standards](scripting-standards.md) explains the preferred Python
   scripting stack, command execution patterns, and test expectations for helper
   scripts.
+
+[m1]: execplans/1-1-1-first-release-acceptance-envelope-and-decision-owners.md
