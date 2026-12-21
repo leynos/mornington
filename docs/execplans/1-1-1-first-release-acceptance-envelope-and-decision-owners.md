@@ -187,8 +187,8 @@ and references in the pull request.
 After review and passing gates, mark 1.1.1 complete only if every dimension has
 an answer or explicit blocker. Check the selection subtask only when all
 selections are made. Correct the roadmap's “All tasks below are outstanding”
-sentence on first closure. Leave other items unchanged. Check the evidence
-before lifting any block. Repeat the gates on the final candidate.
+sentence on first closure. Keep other task statuses unchanged. Check the
+evidence before lifting any block. Repeat the gates on the final candidate.
 
 Run from the repository root in Bash. On a fresh Linux checkout include the
 first two targets. Keep the candidate unchanged between validation gates.

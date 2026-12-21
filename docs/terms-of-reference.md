@@ -223,14 +223,15 @@ method and results alongside the agreed target.
 
 ### 9.2 Supported hosts
 
-Decide separately whether to include or exclude preferred rootless Podman,
-rootless Docker on Ubuntu and explicitly selected rootful Docker. All three
-remain undecided. Give reasons and specify distribution, release, architecture,
-kernel, engine version, privilege mode, cgroup delegation, user ID mappings and
-storage labels for each combination. Both providers remain required. Only an
-authorized operator may install trust and exercise the nominated hosts. Record
-clean installation, host and pod issuer checks, restart, backup, isolated
-restore and interrupted upgrade for each provider at
+Goal G5 requires rootless Podman and Docker. Exact host profiles remain open.
+Assess rootless Docker on Ubuntu and explicitly selected rootful Docker
+separately. For each profile, document inclusion or exclusion and the reasons.
+Specify distribution, release, architecture, kernel, engine version, privilege
+mode, cgroup delegation, user ID mappings and storage labels for each
+combination. Both providers remain required. Only an authorized operator may
+install trust and exercise the nominated hosts. Record clean installation, host
+and pod issuer checks, restart, backup, isolated restore and interrupted
+upgrade for each provider at
 [design gate G3](mornington-design.md#11-verification-and-release-gates).
 
 ### 9.3 Converse import

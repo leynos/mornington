@@ -45,6 +45,8 @@ support? The recorded answers define the storage probes and release matrix. See
   - [ ] Map available and planned scoped mutation, error, and correlation
     helpers to Mornington ports; identify the required implementation revision.
   - Success: an ADR records reuse and any explicitly deferred capabilities.
+    Before reuse, exercise each selected scoped mutation, error or correlation
+    helper at the exact implemented revision. Deferred helpers may remain open.
     A design-only upstream PR cannot satisfy the dependency. Shared helpers
     neither replace atomic records nor introduce SSE in place of long polling.
   - See [design](mornington-design.md) §§3–4, 7 and
