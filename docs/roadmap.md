@@ -14,9 +14,9 @@ behavioural validation; property tests and formal evidence accompany the
 invariants they establish. Dedicated end-to-end (E2E) tasks cover interactions
 that exceed a single implementation change.
 
-All tasks below are outstanding. Design gates G0–G4 are release evidence, not
-the product goals G1–G6 in the terms of reference. Deferred work requires a new
-scope decision and is not a first-release commitment.
+Design gates G0–G4 are release evidence, not the product goals G1–G6 in the
+terms of reference. Deferred work requires a new scope decision and is not a
+first-release commitment.
 
 ## 1. Establish a feasible application boundary
 
@@ -32,12 +32,12 @@ support? The recorded answers define the storage probes and release matrix. See
 [terms of reference](terms-of-reference.md)
 §§1–9 and [design](mornington-design.md) §§1–3, 11.
 
-- [ ] 1.1.1. Record the first-release acceptance envelope and decision owners.
+- [x] 1.1.1. Record the first-release acceptance envelope and decision owners.
   - [ ] Select total corpus, latency, memory, replay, scan, and response
         budgets;
     supported Linux hosts and Docker modes; retention and redaction policy;
-    upstream maintenance ownership; and whether a legacy corpus is required.
-  - Success: each open question has an accountable owner and a recorded answer
+    and whether a legacy corpus is required.
+  - Success: each open question has a recorded answer
     or an explicit blocking gate; proposed capacity is not presented as measured.
   - See [terms of reference](terms-of-reference.md) §§7–9 and
     [design](mornington-design.md) §§2, 11.

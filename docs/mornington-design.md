@@ -761,7 +761,7 @@ actually introduced later.
 
 Check the
 [decision register](terms-of-reference.md#9-open-questions-and-handoff) before
-applying these gates. An accepted blocker still stops its listed work. For G0,
+applying these gates. An unresolved input still stops its listed work. For G0,
 count every scanned change, including filtered changes. When a full scan
 returns no visible items, require an opaque continuation that discloses neither
 hidden identifiers nor counts.

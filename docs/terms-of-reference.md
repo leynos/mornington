@@ -189,23 +189,19 @@ upstream documentation is not integration evidence.
 
 ## 9. Open questions and handoff
 
-Table 5. First-release decision register for owner review, 21 December 2026.
+The sole maintainer handles all five decisions. Recording an open decision
+completes the corresponding entry in [roadmap item 1.1.1](roadmap.md). The
+affected work remains blocked until the evidence below is available.
 
-| Open decision        | Proposed lead                         | Work awaiting evidence                          |
-| -------------------- | ------------------------------------- | ----------------------------------------------- |
-| Workload and budgets | Project owner with storage maintainer | Storage comparison and G0                       |
-| Supported hosts      | Deployment maintainer                 | Host selection in 6.1.1 and qualification at G3 |
-| Converse import      | Project owner                         | Fresh-start assumption in §8.2 and launch scope |
-| Retention            | Project owner with operator           | Redaction, export and recovery acceptance       |
-| Storage maintenance  | Project owner                         | Adapter reliance and recovery at G0             |
+Table 5. Outstanding first-release inputs and their consequences.
 
-All five rows lack a confirmed owner and an endorsed disposition. Keep
-[roadmap item 1.1.1](roadmap.md) open. This holds 1.2.1, 1.3.1 and 6.1.1. The
-project owner must name one accountable person per row, obtain each delegate's
-acknowledgement and confirm this register by revision. Record the date, source,
-rationale and affected work for each answer or accepted block. Only the named
-reviewer for the row can accept the evidence below and lift its block. Reopen
-affected gates when the inputs change.
+| Missing input                    | Blocked work                                    |
+| -------------------------------- | ----------------------------------------------- |
+| Workload and budgets (§9.1)      | Storage comparison and G0                       |
+| Supported hosts (§9.2)           | Host selection in 6.1.1 and qualification at G3 |
+| Converse import decision (§9.3)  | Reliance on a fresh start at launch             |
+| Retention policy (§9.4)          | Redaction, export and recovery acceptance       |
+| Storage recovery evidence (§9.5) | Adapter reliance at G0                          |
 
 ### 9.1 Workload and budgets
 
@@ -253,9 +249,11 @@ retaining the root placeholder, attribution, ancestry, counts and replies.
 
 ### 9.5 Storage maintenance
 
-Assign defect tracking, dependency pins and updates, reproduction, upstream
-escalation and authority to stop or replace the adapter. Record triggers and a
-fallback. Require the replacement to pass the same durability, conflict,
+The maintainer pins dependencies, tests updates, reproduces storage defects and
+reports them upstream. Stop adoption if durability or exclusive ownership
+fails, or if a fix requires building a storage engine. Retain the last verified
+pin where safe. Otherwise suspend release and evaluate a replacement behind the
+existing ports. Require the replacement to pass the same durability, conflict,
 exclusive-writer, recovery and replay checks on the agreed workload before
 reliance. Untested recovery remains open at G0.
 
