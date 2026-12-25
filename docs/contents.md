@@ -10,6 +10,9 @@ documentation set.
 - [Execution plans](execplans/) record implementation and validation.
   - [First-release acceptance envelope][m1]
     covers the decision register for roadmap item 1.1.1.
+  - [Shared `actix-v2a` adoption boundary and dependency gate][m2]
+    plans the adoption decision record and its evidence for roadmap item
+    1.1.2.
 
 - [Terms of reference](terms-of-reference.md) defines users, goals, scope,
   acceptance criteria, assumptions, and open product questions.
@@ -52,3 +55,4 @@ documentation set.
   scripts.
 
 [m1]: execplans/1-1-1-first-release-acceptance-envelope-and-decision-owners.md
+[m2]: execplans/1-1-2-record-actix-v2a-adoption-and-dependency-gate.md
