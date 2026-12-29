@@ -463,7 +463,12 @@ resources.
 
 ### 7.1 Resumable state synchronization
 
-Use bounded JSON long polling, not simultaneous SSE and WebSocket protocols.
+Use bounded JSON long polling for the first release. Each response gives
+clients a point to record progress and handle authorization failures through
+the standard HTTP contract.
+[ADR 0003](adrs/adr-0003-bounded-json-long-polling.md) explains when to
+reconsider Server-Sent Events (SSE).
+
 Return resource ID, change kind, application version, and an opaque
 continuation cursor; clients fetch the current authorized representation. This
 is state synchronization, not an exactly-once event log. Intermediate versions

@@ -73,7 +73,9 @@ they belong to the roadmap tasks that introduce those behaviours.
   record as the post. No upstream type is persisted or serialized by
   Mornington, and no upstream function computes a stored value.
 - Shared helpers must not introduce Server-Sent Events (SSE). Design §7.1
-  keeps bounded JSON long polling. No item of `actix_v2a::sse` may be named.
+  keeps bounded JSON long polling for the reasons recorded in
+  [ADR 0003](../adrs/adr-0003-bounded-json-long-polling.md). No item of
+  `actix_v2a::sse` may be named.
 - Reply ancestry stays a tree and cross-references stay separate; derived
   projections stay replayable; acknowledged writes stay durable behind the
   behavioural storage ports of ADR 0001. This task touches none of them.

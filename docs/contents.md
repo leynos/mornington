@@ -20,6 +20,8 @@ documentation set.
   behavioural storage contracts, identity, thread map, and local hosting.
 - [ADR 001: Behavioural storage ports](adrs/adr-0001-behavioural-storage-ports.md)
   records the RouchDB direction and the boundary for future adapters.
+- [ADR 0003](adrs/adr-0003-bounded-json-long-polling.md) records why the first
+  release uses bounded JSON long polling and when to reconsider streaming.
 
 ## Project guides
 
