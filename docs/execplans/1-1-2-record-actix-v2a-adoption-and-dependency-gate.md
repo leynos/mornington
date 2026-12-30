@@ -170,7 +170,7 @@ Files expected, fifteen in total: `tests/actix_v2a_capability.rs`,
 - Risk: the shared error envelope does not meet design §7 in full. This is
   known from source, not hypothetical: see `L-err`. Severity: medium.
   Likelihood: certain. Mitigation: `CAP-ERR` is selected for its seven mapped
-  codes only, the gaps are recorded, and owner decision O4 may defer it.
+  codes only. O4 defers the remaining gaps to upstream task 4.1.2.
 - Risk: `rstest-bdd` steps cannot await an Actix test service. Severity: low.
   Likelihood: medium. Mitigation: Q2 measures it; the fallback is plain
   `rstest` with the same assertions.
@@ -202,7 +202,8 @@ Files expected, fifteen in total: `tests/actix_v2a_capability.rs`,
   `docs/contents.md`.
 - [x] (2026-12-25 02:24Z) Applied the three-reviewer design review; see
   `Revision note`.
-- [ ] STOP: owner approves the plan (O1) and decides O2, O3 and O4.
+- [x] 2026-12-30. Recorded O2, O3 and O4 in D9.
+- [ ] STOP: owner approves the plan (O1) before implementation.
 - [ ] `EP-M0` feasibility probe answers Q1 and Q2; tree restored.
 - [ ] `EP-M1` selected helpers exercised at the pinned commit.
 - [ ] `EP-M2` ADR 0002 written as `Proposed` and the gate enforced.
@@ -262,7 +263,7 @@ Files expected, fifteen in total: `tests/actix_v2a_capability.rs`,
   the trace field as the request identifier would commit a wire contract that
   upstream intends to keep distinct. Selection remains a hypothesis until
   `EP-M1` passes. Date/Author: 2026-12-25, planning agent and architecture
-  review; owner approval pending.
+  review. See D9 for acceptance of the proposed scope.
 - D3. Decision: add `actix_v2a` as a development dependency pinned by `rev`
   to exactly `f535f24e5e7715eede6f31553e1a830cf0f6adde`. Rationale: the roadmap
   requires exercising helpers "at the exact implemented revision", which needs
@@ -297,6 +298,12 @@ Files expected, fifteen in total: `tests/actix_v2a_capability.rs`,
   use in `Interfaces and dependencies`, and `rstest-bdd` is conditional on Q2.
   The owner may strike any of them at O1. Date/Author: 2026-12-25, planning
   agent.
+- D9. On 2026-12-30 the owner accepted the development dependency exception
+  and the scope of both helper groups (O2–O4). Accept all UUID spellings
+  covered by `L-key` so clients can retry with an equivalent spelling without
+  creating a second identity. Normalize before deriving the record ID. The
+  dependency still requires a successful `EP-M0` under the existing tolerances.
+  D6 applies if that probe fails.
 
 ## Outcomes & retrospective
 
@@ -680,8 +687,8 @@ D1, the measured limits from `L-key` and `L-err`, the dependency weight from
 Q1, the statement that roadmap `1.2.2` proceeds on Mornington-owned atomic
 records without waiting for upstream, the statement that a later task may, and
 need not, promote the dependency for selected groups only, and the bump
-procedure. The owner's answers to O3 and O4 are recorded under
-`Outstanding decisions` if still open.
+procedure. Record O2–O4 in the ADR and distinguish the accepted scope from the
+capabilities that passed qualification.
 
 Finish with the acceptance check for `INV-pin`: alter one character of the
 ADR's pinned revision, run the gate, record the failure, and revert.
@@ -692,9 +699,9 @@ STOP after this milestone. The owner reviews the ADR (O6).
 
 Update `docs/mornington-design.md`: a short paragraph in §3 stating the
 boundary and linking the ADR, and a sentence in §4.2 that shared helpers supply
-neither record identity nor fingerprint. Add a sentence to §7 naming the shared
-envelope only if O4 accepted it; otherwise the sentence says the envelope
-choice is deferred and links the ADR.
+neither record identity nor fingerprint. In §7 describe the seven-code scope
+and deferred gaps in O4 if `CAP-ERR` qualifies. If D6 applies, record the
+deferral instead. Link the ADR in either case.
 
 Add a "Shared `actix-v2a` adoption boundary" section to
 `docs/developers-guide.md`: the reuse policy (owner: the planned `web/` module;
@@ -810,22 +817,20 @@ The work is accepted when all of the following are observed.
   and bump procedure; `docs/contents.md` indexes the ADR.
 - The owner has accepted the ADR, after which the roadmap entry is ticked.
 
-Decisions and actions reserved for the owner. Each names what it blocks and
-where the answer is recorded.
+Decisions and actions reserved for the owner. O2–O4 are settled. O1 and O6
+remain separate approval gates.
 
 - O1: approve this plan or request changes. Blocks everything. Recorded in
   `Progress` and `Revision note`.
-- O2: accept a Git `rev` development dependency on an unreleased crate, with
-  its transitive weight, as an exception to the registry caret convention.
-  Blocks `EP-M0`. If declined, D6 applies. Recorded in `Decision log`.
-- O3: accept UUID-only idempotency keys at the HTTP edge, and choose whether
-  Mornington accepts every textual UUID form or only the canonical one. Blocks
-  only the ADR text; if declined, `CAP-KEY` becomes deferred and its tests are
-  removed. Recorded in the ADR.
-- O4: accept the shared envelope (`code`, `message`, optional `details`) for
-  its seven mapped codes, with `413`, `429` and `Retry-After` deferred to
-  upstream `4.1.2`; or defer `CAP-ERR` entirely. Blocks only the ADR text and
-  the design §7 sentence. Recorded in the ADR.
+- O2 (accepted). Permit the unreleased `actix_v2a` Git revision in D3 as a
+  development dependency, including the transitive cost of `actix-web` and
+  `utoipa`. The exception to the registry caret convention covers only that pin.
+- O3 (accepted). Require UUID-only HTTP idempotency keys. Accept hyphenated,
+  simple, braced and URN forms, including upper-case hexadecimal digits.
+  Normalize to lower-case hyphenated text as specified in `L-key`.
+- O4 (accepted). Use the shared `CAP-ERR` envelope (`code`, `message`, optional
+  `details`) for its seven mapped codes. Defer shared handling of `413`, `429`
+  and `Retry-After` to upstream task 4.1.2. Design §7 still requires them.
 - O5: tag commit `f535f24` in `leynos/actix-v2a` so it stays reachable. Does
   not block. Expected result: `git ls-remote --tags` lists the tag.
 - O6: accept the ADR after `EP-M2`. Blocks `EP-M3`. Expected result: a review
@@ -954,3 +959,5 @@ snapshot differences; and run every gate.
   `1.2.2` and `2.1.1` were removed. Review advice to drop four test libraries
   was declined for the reason in D8. Remaining work is unchanged in order:
   approval, `EP-M0`, `EP-M1`, `EP-M2`, owner acceptance, `EP-M3`.
+- 2026-12-30. Recorded O2–O4 and the UUID normalization rule. O1 remains
+  open. Implementation has not started.
