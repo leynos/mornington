@@ -17,9 +17,9 @@ pub const SETUP_RUST_ACTION_PREFIX: &str = "leynos/shared-actions/.github/action
 /// fallback; Dependabot owns the full commit SHA after `@`.
 pub const INSTALL_WHITAKER_ACTION_PREFIX: &str =
     "leynos/shared-actions/.github/actions/install-whitaker@";
-/// The selected coverage action revision shared by the pull-request and main lanes.
-pub const COVERAGE_ACTION: &str = "leynos/shared-actions/.github/actions/generate-coverage@\
-                                   d4d248bbbecdcf7b4f5bc79ffd4d6caee370bd79";
+/// The coverage action path used by the pull-request and main lanes; Dependabot
+/// owns the full commit SHA after `@`.
+pub const COVERAGE_ACTION_PREFIX: &str = "leynos/shared-actions/.github/actions/generate-coverage@";
 
 /// The coverage environment fields that keep instrumentation on LLVM and lld.
 const COVERAGE_ENVIRONMENT: &[&str] = &[
@@ -122,17 +122,17 @@ impl<'a> Workflow<'a> {
                 self.name
             )];
         }
-        let required = std::iter::once(format!("uses: {COVERAGE_ACTION}"))
-            .chain(
-                COVERAGE_ENVIRONMENT
-                    .iter()
-                    .chain(COVERAGE_INPUTS)
-                    .map(|field| (*field).to_owned()),
-            )
-            .collect::<Vec<_>>();
         let mut problems = Vec::new();
         for step in steps {
-            for field in required.iter().filter(|field| !step.has_line(Text(field))) {
+            if !step.uses_action_at_full_sha(Text(COVERAGE_ACTION_PREFIX)) {
+                problems.push(format!(
+                    "{}:{}: coverage must use {COVERAGE_ACTION_PREFIX}<full commit SHA>",
+                    self.name,
+                    step.index + 1
+                ));
+            }
+            let required = COVERAGE_ENVIRONMENT.iter().chain(COVERAGE_INPUTS);
+            for field in required.filter(|field| !step.has_line(Text(field))) {
                 problems.push(format!(
                     "{}:{}: coverage must retain {field}",
                     self.name,
