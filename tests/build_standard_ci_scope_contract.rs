@@ -204,11 +204,11 @@ fn discovered_coverage_actions_cannot_bypass_the_selected_contract() {
     assert!(
         problems
             .iter()
-            .any(|problem| problem.contains("coverage must retain uses:"))
+            .any(|problem| problem.contains("coverage must use leynos/shared-actions"))
             && problems
                 .iter()
                 .any(|problem| problem.contains("CODEGEN_BACKEND to llvm")),
-        "an added coverage action without the selected revision/backend/inputs must fail: \
+        "an added coverage action without a pinned action, backend and inputs must fail: \
          {problems:#?}"
     );
 }
