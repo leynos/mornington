@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           channel="$(python3 -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')"
           printf 'channel=%s\n' "$channel" >> "$GITHUB_OUTPUT"
-      - uses: leynos/shared-actions/.github/actions/setup-rust@62a957a438b6de45c1b7dc797b9289043b7b5daa
+      - uses: leynos/shared-actions/.github/actions/setup-rust@20f4777cfc7619634408ce15b3761ec1f244d7ef
         with:
           expect-cache: any
           toolchain: ${{ steps.toolchain.outputs.channel }}
