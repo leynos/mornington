@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Rust
-        uses: leynos/shared-actions/.github/actions/setup-rust@62a957a438b6de45c1b7dc797b9289043b7b5daa
+        uses: leynos/shared-actions/.github/actions/setup-rust@cf35217c1372ad9ab76a841fb642b84ee3b98da7
         with:
           install-mold: 'true'
           use-sccache: "${{ env.ACT != 'true' }}"
@@ -43,7 +43,7 @@ jobs:
         # `make check-fmt` runs `mdtablefix --check --git`; 0.6.0 is the
         # first release with `--check` and `--git`.
         uses: >-
-          leynos/shared-actions/.github/actions/install-mdtablefix@62a957a438b6de45c1b7dc797b9289043b7b5daa
+          leynos/shared-actions/.github/actions/install-mdtablefix@cf35217c1372ad9ab76a841fb642b84ee3b98da7
         with:
           version: '0.6.1'
       - name: Check build prerequisites
@@ -88,7 +88,7 @@ jobs:
         if: github.actor != 'dependabot[bot]'
         run: make audit
       - name: Install the YAML lint tools
-        uses: leynos/shared-actions/.github/actions/install-yaml-lint@62a957a438b6de45c1b7dc797b9289043b7b5daa
+        uses: leynos/shared-actions/.github/actions/install-yaml-lint@cf35217c1372ad9ab76a841fb642b84ee3b98da7
       - name: Lint
         run: make lint
       - name: Typecheck
@@ -106,7 +106,7 @@ jobs:
         run: make test
       - name: Test and Measure Coverage
         if: github.event_name == 'pull_request' && env.ACT != 'true'
-        uses: leynos/shared-actions/.github/actions/generate-coverage@62a957a438b6de45c1b7dc797b9289043b7b5daa
+        uses: leynos/shared-actions/.github/actions/generate-coverage@cf35217c1372ad9ab76a841fb642b84ee3b98da7
         env:
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang
           CARGO_PROFILE_DEV_CODEGEN_BACKEND: llvm
