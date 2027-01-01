@@ -10,6 +10,9 @@ documentation set.
 - [Execution plans](execplans/) record implementation and validation.
   - [First-release acceptance envelope][m1]
     covers the decision register for roadmap item 1.1.1.
+  - [Shared `actix-v2a` adoption boundary and dependency gate][m2]
+    plans the adoption decision record and its evidence for roadmap item
+    1.1.2.
 
 - [Terms of reference](terms-of-reference.md) defines users, goals, scope,
   acceptance criteria, assumptions, and open product questions.
@@ -17,6 +20,8 @@ documentation set.
   behavioural storage contracts, identity, thread map, and local hosting.
 - [ADR 001: Behavioural storage ports](adrs/adr-0001-behavioural-storage-ports.md)
   records the RouchDB direction and the boundary for future adapters.
+- [ADR 0003](adrs/adr-0003-bounded-json-long-polling.md) records why the first
+  release uses bounded JSON long polling and when to reconsider streaming.
 
 ## Project guides
 
@@ -52,3 +57,4 @@ documentation set.
   scripts.
 
 [m1]: execplans/1-1-1-first-release-acceptance-envelope-and-decision-owners.md
+[m2]: execplans/1-1-2-record-actix-v2a-adoption-and-dependency-gate.md
